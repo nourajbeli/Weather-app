@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Untitled</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Weather App</title>
+
+    <link rel="stylesheet" href="style.css"> 
+  <style>
+  body {
+    font-family: Arial, sans-serif;
+    background-color: hsl(0, 0%, 95%);
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+}
+
+.weatherForm, .card {
+    max-width: 90%; 
+}
+
+.weatherForm {
+    margin: 20px 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+}
+
+.cityInput {
+    padding: 10px;
+    font-size: 1.5rem;
+    font-weight: bold;
+    border: 2px solid hsla(0, 0%, 0%, 0.3);
+    border-radius: 10px;
+    flex-grow: 1;
+    min-width: 250px;
+}
+
+button[type="submit"] {
+    padding: 10px 20px;
+    font-weight: bold;
+    font-size: 1.5rem;
+    background-color: hsl(122, 39%, 50%);
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+button[type="submit"]:hover {
+    background-color: hsl(122, 39%, 40%);
+}
+
+.card {
+    background: linear-gradient(180deg, hsl(210, 100%, 75%), hsl(40, 100%, 75%));
+    padding: 40px;
+    border-radius: 10px;
+    box-shadow: 2px 2px 5px hsla(0, 0%, 0%, 0.5);
+    min-width: 280px; 
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.cityDisplay, .tempDisplay {
+    font-size: 3rem; 
+    font-weight: bold;
+    color: hsla(0, 0%, 0%, 0.75);
+    margin-bottom: 20px;
+    margin-top: 0; 
+}
+
+p {
+    margin: 5px 0;
+    font-size: 1.2rem;
+}
+
+.humidityDisplay {
+    font-weight: bold;
+    margin-bottom: 20px;
+}
+
+.descriptionDisplay {
+    font-style: italic;
+    font-weight: bold;
+    font-size: 1.8rem;
+}
+
+.weatherEmoji {
+    margin: 0;
+    font-size: 6rem;
+}
+
+.errorDisplay {
+    font-size: 2rem;
+    font-weight: bold;
+    color: hsla(0, 0%, 0%, 0.75);
+}
+
+/* MEDIA QUERY for Mobile Devices (Screen width up to 600px) */
+@media screen and (max-width: 600px) {
+    
+    .cityInput {
+        font-size: 1.2rem;
+        width: 100%;
+    }
+
+    button[type="submit"] {
+        font-size: 1.2rem;
+        width: 100%;
+    }
+
+    .cityDisplay, .tempDisplay {
+        font-size: 2rem;
+    }
+
+    .descriptionDisplay {
+        font-size: 1.5rem;
+    }
+
+    .weatherEmoji {
+        font-size: 5rem;
+    }
+
+    .card {
+        padding: 20px;
+    }
+}
+  </style>
+
+</head>
+
+<body>
+
+    <form class="weatherForm">
+
+        <input type="text" class="cityInput" placeholder="Enter City">
+
+        <button type="submit">Get Weather</button>
+
+    </form>
+
+    <div class="card" style="display: none;">
+
+        </div>
+
+    <script >
+  const weatherForm = document.querySelector(".weatherForm");
+
+const cityInput = document.querySelector(".cityInput");
+
+const card = document.querySelector(".card");
+
+// Event Listener for form submission
+
+weatherForm.addEventListener("submit", async event => {
+
+    event.preventDefault(); 
+
+    const city = cityInput.value.trim();
+
+    if (city) {
+
+        try {
+
+            // Step 1: Geocoding (City name to coordinates)
+
+            const coordinates = await getCoordinates(city);
+
+            
+
+            // Step 2: Fetch weather using coordinates
+
+            const weatherData = await getWeatherData(coordinates);
+
+            
+
+            // Step 3: Display the information
+
+            displayWeatherInfo(weatherData, city);
+
+        } catch (error) {
+
+            console.error(error);
+
+            displayError("Could not fetch data. Please check city spelling or try a major city.");
+
+        }
+
+    } else {
+
+        displayError("Please enter a city");
+
+    }
+
+});
+
+// Function 1: Converts City Name to Latitude/Longitude
+
+async function getCoordinates(city) {
+
+    const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${city}&count=1&language=en&format=json`;
+
+    const response = await fetch(geoUrl);
+
+    if (!response.ok) {
+
+        throw new Error("Geocoding failed.");
+
+    }
+
+    const data = await response.json();
+
+    if (!data.results || data.results.length === 0) {
+
+        throw new Error("City not found.");
+
+    }
+
+    const { latitude, longitude } = data.results[0];
+
+    return { latitude, longitude };
+
+}
+
+// Function 2: Fetches Weather Data using Coordinates
+
+async function getWeatherData({ latitude, longitude }) {
+
+    // Requests current temperature, humidity, and WMO weather code in Fahrenheit
+
+    const apiUrl = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,weather_code&temperature_unit=fahrenheit&forecast_days=1`;
+
+    const response = await fetch(apiUrl);
+
+    if (!response.ok) {
+
+        throw new Error("Weather data fetch failed.");
+
+    }
+
+    return await response.json();
+
+}
+
+// Function 3: Displays Weather Information
+
+function displayWeatherInfo(data, city) {
+
+    // Destructuring to pull out required values from the API response
+
+    const { 
+
+        current: { 
+
+            temperature_2m: temp, 
+
+            relative_humidity_2m: humidity, 
+
+            weather_code: weatherCode 
+
+        } 
+
+    } = data;
+
+    
+
+    // Get emoji and simple description from the WMO Code
+
+    const { emoji, description } = getWeatherWMO(weatherCode);
+
+    
+
+    // Reset card content and ensure it's displayed
+
+    card.textContent = "";
+
+    card.style.display = "flex";
+
+    // 1. Create all necessary elements
+
+    const cityDisplay = document.createElement("h1");
+
+    const tempDisplay = document.createElement("p");
+
+    const humidityDisplay = document.createElement("p");
+
+    const descriptionDisplay = document.createElement("p");
+
+    const weatherEmoji = document.createElement("p");
+
+    // 2. Populate and style the elements
+
+    cityDisplay.textContent = city.toUpperCase();
+
+    cityDisplay.classList.add("cityDisplay");
+
+    tempDisplay.textContent = `${temp.toFixed(1)}°F`;
+
+    tempDisplay.classList.add("tempDisplay");
+
+    humidityDisplay.textContent = `Humidity: ${humidity}%`;
+
+    humidityDisplay.classList.add("humidityDisplay");
+
+    
+
+    descriptionDisplay.textContent = description;
+
+    descriptionDisplay.classList.add("descriptionDisplay");
+
+    weatherEmoji.textContent = emoji;
+
+    weatherEmoji.classList.add("weatherEmoji");
+
+    // 3. Append elements to the card
+
+    card.appendChild(cityDisplay);
+
+    card.appendChild(tempDisplay);
+
+    card.appendChild(humidityDisplay);
+
+    card.appendChild(descriptionDisplay);
+
+    card.appendChild(weatherEmoji);
+
+}
+
+// Function 4: Maps WMO (World Meteorological Organization) Codes to Emojis/Descriptions
+
+function getWeatherWMO(code) {
+
+    // 0: Clear sky
+
+    if (code === 0) return { emoji: "☀️", description: "Clear sky" };
+
+    // 1-3: Mainly clear to overcast
+
+    if (code >= 1 && code <= 3) return { emoji: "☁️", description: "Cloudy" };
+
+    
+
+    // 51-67: Drizzle and Rain
+
+    if (code >= 51 && code <= 67) return { emoji: "🌧️", description: "Rain" }; 
+
+    // 71-77: Snow and Snow grains
+
+    if (code >= 71 && code <= 77) return { emoji: "❄️", description: "Snow" }; 
+
+    // 95-99: Thunderstorm
+
+    if (code >= 95 && code <= 99) return { emoji: "⛈️", description: "Thunderstorm" };
+
+    
+
+    // 45-48: Fog and Rime fog
+
+    if (code >= 45 && code <= 48) return { emoji: "🌫️", description: "Fog/Mist" };
+
+    
+
+    // Default for other types (e.g., freezing rain, hail)
+
+    return { emoji: "❓", description: "Weather condition unknown" };
+
+}
+
+// Function 5: Displays an Error Message
+
+function displayError(message) {
+
+    const errorDisplay = document.createElement("p");
+
+    errorDisplay.textContent = message;
+
+    errorDisplay.classList.add("errorDisplay");
+
+    card.textContent = "";
+
+    card.style.display = "flex";
+
+    card.appendChild(errorDisplay);
+
+}
+  
+  </script>
+
+</body>
+
+</html>
+    
+  </body>
+  
+</html>
